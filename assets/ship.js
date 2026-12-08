@@ -1,0 +1,3 @@
+function ship(){
+ $('page').innerHTML='<div class="top"><h2>'+d.ship+'</h2>'+keyLabel+'</div><div class="tools"><a href="https://service.msccruises.com/images/shipmap/pdfs/as_en-gb.pdf" target="_blank" rel="noreferrer">官方甲板圖 ↗</a>　<a href="https://www.msccruises.com/int/cruise-deals/msc-world-asia" target="_blank" rel="noreferrer">船上餐飲與設施 ↗</a></div>'+source()+join(d.days.slice(3,11),([title,,first],k)=>`<div class="route"><button onclick="pick(${k+3})">${date(k+3)}${lunar(k+3)}</button><b>${title}</b><span>${k===0?d.days[3][4].split('~')[0]+' 預計離港':first.split('~')[0]}</span></div>`)+d.notes
+}
