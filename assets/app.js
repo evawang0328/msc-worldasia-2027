@@ -57,8 +57,41 @@ if(i===5)prep();if(i===7)ship();if(i===8)cityIndex();if(i===9)guide();
 if(i===0)overviewMap();
 if(document.querySelector('nav').getBoundingClientRect().top<0)document.querySelector('nav').scrollIntoView()}
 function pick(i){day=i;show(1)}
+function scheduledFlorenceWalks(i){
+ const ids=cities.flatMap(c=>c.plan[i]||[]);
+ const stops=ids.map(id=>places.get(id)).filter(Boolean);
+ if(!stops.length)return null;
+ const h=hotel(i),base={name:h[3],query:h[3]+', '+h[4]+', Firenze'};
+ const route=[base,...stops.map(p=>({name:p.name,query:p.xy?p.xy.join(','):p.name+', Firenze'})),base];
+ return route.slice(1).map((to,n)=>({
+  mode:'步行建議',title:route[n].name+' → '+to.name,
+  detail:'依今日已排地點順序導航，請先查看步行距離。',nav:[route[n].query,to.query,'walking']
+ }));
+}
+function transferEvent(leg){
+ const links=[];
+ if(leg.nav){
+  const [origin,destination,travelmode]=leg.nav;
+  const query=new URLSearchParams({api:'1',origin,destination,travelmode});
+  links.push('<a target="_blank" rel="noreferrer" href="https://www.google.com/maps/dir/?'+esc(query)+'">'+(travelmode==='walking'?'步行導航':'交通路線')+' ↗</a>');
+ }
+ if(leg.source){
+  const [label,url]=leg.source;
+  links.push('<a target="_blank" rel="noreferrer" href="'+esc(url)+'">'+esc(label)+' ↗</a>');
+ }
+ return '<div class="event transfer"><time>'+esc(leg.mode)+'</time><b>'+esc(leg.title)+'</b><div class="sub">'+esc(leg.detail)+'</div>'+ (links.length?'<div class="links">'+links.join(' ')+'</div>':'')+'</div>';
+}
+function dailyTimeline(i,events){
+ const slots={...d.connections?.[i]};
+ if(i>=11&&i<=13)slots[1]=scheduledFlorenceWalks(i)||slots[1];
+ const legsAt=n=>join(slots[n]||[],transferEvent);
+ return legsAt(0)+join(events,(e,n)=>{
+  const [time,title,note]=e.split('~');
+  return '<div class="event"><time>'+esc(time)+'</time><b>'+esc(title)+'</b><div class="sub">'+esc(note)+'</div></div>'+legsAt(n+1);
+ });
+}
 function selectDay(i){disposeMap();day=i;document.querySelectorAll('.days button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',n===i)});
-let [title,cities,...events]=d.days[i],h=hotel(i);if(h)events.push('當晚住宿~'+h[3]+'~'+h[4]+(i===1?'・隔日 10:30 退房':''));$('timeline').innerHTML=`<div class="top"><h2>${date(i)}（${week(i)}） ${title}</h2><span class="tag">DAY ${i+1} / 17</span></div>${lunar(i,true)}<div class="tools"><button onclick="document.getElementById('mapzone').scrollIntoView()">當日地圖 ↓</button><button onclick="const t=document.querySelector('#timeline > details');t.open=true;t.scrollIntoView()">交通與車票 ↓</button></div>${i>=3&&i<=10?source():''}${plans(i)}<div class="line">${join(events,e=>{let [t,r,c]=e.split('~');return `<div class="event"><time>${t}</time><b>${r}</b><div class="sub">${c}</div></div>`})}</div><div class="links"><button onclick="show(2)">當日天氣</button><button onclick="show(4)">住宿安排</button>${linksFor(i)}</div><div id="mapzone"></div><details><summary>全程交通與車票</summary>${transport()}</details>`;dayMap(i)}
+let [title,cities,...events]=d.days[i],h=hotel(i);if(h)events.push('當晚住宿~'+h[3]+'~'+h[4]+(i===1?'・隔日 10:30 退房':''));$('timeline').innerHTML=`<div class="top"><h2>${date(i)}（${week(i)}） ${title}</h2><span class="tag">DAY ${i+1} / 17</span></div>${lunar(i,true)}<div class="tools"><button onclick="document.getElementById('mapzone').scrollIntoView()">當日地圖 ↓</button><button onclick="const t=document.querySelector('#timeline > details');t.open=true;t.scrollIntoView()">交通與車票 ↓</button></div>${i>=3&&i<=10?source():''}${plans(i)}<div class="line">${dailyTimeline(i,events)}</div><div class="links"><button onclick="show(2)">當日天氣</button><button onclick="show(4)">住宿安排</button>${linksFor(i)}</div><div id="mapzone"></div><details><summary>全程交通與車票</summary>${transport()}</details>`;dayMap(i)}
 function transport(){let page={};page.innerHTML='<h2>航班與鐵路交通</h2><p>所有時間皆為當地時間，跨日航班另標抵達日期。</p>'+join([0,1,2,10,14,14,16],(n,k)=>{let [t,r,note]=d.days[n][[3,2,3,3,2,3,2][k]].split('~');return `<div class="route"><time>${date(n)}　${[3,4].includes(k)?'鐵路':note.split('・')[0]}</time><b>${r}${n===2?' <span class="tag">已購票</span>':''}</b><span>${k===5?'20:15 → 02/13 14:45':t}</span></div>`})+'<h2>其他交通</h2>'+join([[0,2],[1,3],[3,2],[16,3]],([n,j])=>{let [t,r,c]=d.days[n][j].split('~');return `<div class="route"><time>${date(n)}　${t}</time><b>${r}</b><span>${c}</span></div>`}) ;return page.innerHTML+d.rail}
 async function weather(){
 const seq=++run,cache=new Map();
