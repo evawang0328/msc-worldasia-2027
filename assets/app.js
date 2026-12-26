@@ -106,7 +106,7 @@ function airportOptions(){
 }
 function returnBooking(){
  const legs=d.connections[14]['0'];
- return transferEvent(legs[4])+transferEvent(legs[7])+'<p class="sub">Italo 電子票與座位以正式車票為準；不可自願退票或換班次。機場快線尚未購票。</p>';
+ return transferEvent(legs[4])+transferEvent(legs[7])+'<p class="sub">Italo 座位已依正式電子票更新；不可自願退票或換班次。機場快線尚未購票。</p>';
 }
 function delayCalculator(){
  return '<section class="return-card" id="delay-tool"><h3>Italo 誤點試算</h3><label for="rail-delay">設定延誤時間：<output id="delay-value">0</output> 分鐘</label><input id="rail-delay" type="range" min="0" max="180" step="1" value="0"><div class="range-labels"><span>0 分鐘</span><span>90</span><span>180 分鐘</span></div><dl id="delay-result" class="rail-facts" aria-live="polite"></dl><p class="sub">以至少 25 分鐘轉乘、17:40 前到 FCO 為規劃目標。僅試算已列出的直達車；實際誤點及班次以 App / 車站公告為準。</p></section>';
@@ -151,13 +151,13 @@ function initLuggage(){
  updateLuggage();
 }
 function railPhotos(){
- return '<section class="return-card"><h3>車站、列車與售票機參考照片</h3><div class="rail-photos">'+join(d.returnPlan.photos,([file,caption,author,source])=>'<figure><img loading="lazy" src="assets/rail-photos/'+esc(file)+'.webp" alt="'+esc(caption)+'"><figcaption>'+esc(caption)+'<br><a href="https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(source)+'" target="_blank" rel="noreferrer">'+esc(author)+'・Wikimedia Commons（CC0）</a></figcaption></figure>')+'</div></section>';
+ return '<section class="return-card"><h3>Roma Termini｜轉乘參考照片</h3><div class="rail-photos">'+join(d.returnPlan.photos,([file,caption,author,source])=>'<figure><img loading="lazy" src="assets/rail-photos/'+esc(file)+'.webp" alt="'+esc(caption)+'"><figcaption>'+esc(caption)+'<br><a href="https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(source)+'" target="_blank" rel="noreferrer">'+esc(author)+'・Wikimedia Commons（CC0）</a></figcaption></figure>')+'</div></section>';
 }
 function returnTimeline(){
  const legs=d.connections[14]['0'];
  const morning='<div class="event ticket-event"><section class="return-morning"><h3>早上｜飯店 → 火車站</h3>'+join(legs.slice(0,4),(leg,i)=>'<div class="morning-step"><time>'+esc(leg.mode.split('｜')[0])+'</time><div><b>'+esc(i===0?'Hotel Boccaccio 早餐':i===3?'步行前往 Firenze SMN':leg.title)+'</b>'+(i===3?'<small>到站看 Partenze（出發）看板，確認 Italo 9923 的 Binario（月台）。</small><a href="https://www.google.com/maps/dir/?'+esc(new URLSearchParams({api:'1',origin:leg.nav[0],destination:leg.nav[1],travelmode:'walking'}))+'" target="_blank" rel="noreferrer">步行導航 ↗</a>':'')+'</div></div>')+'</section></div>';
  const transfer='<div class="event ticket-event"><section class="station-transfer-card"><div class="transfer-heading"><span>13:24 – 14:05 · Roma Termini</span><strong>轉乘 41 分鐘（首選）</strong></div><ol class="quick-transfer"><li><b>找 Partenze 出發看板</b><span>核對已買的 Leonardo Express 車次與時間。</span></li><li><b>看 Binario（月台）</b><span>直接在站內前往月台，出示電子票依指示上車。</span></li></ol><p class="transfer-alert">若 Italo 誤點，先用 App 確認後續直達班次。</p></section></div>';
- return morning+transferEvent(legs[4])+airportReminder(legs[5])+transfer+transferEvent(legs[7])+transferEvent(legs[8])+transferEvent(legs[9])+transferEvent(legs[10]);
+ return morning+transferEvent(legs[4])+airportReminder(legs[5])+transfer+'<div class="event ticket-event">'+railPhotos()+'</div>'+transferEvent(legs[7])+transferEvent(legs[8])+transferEvent(legs[9])+transferEvent(legs[10]);
 }
 function initReturnTools(){
  if($('rail-delay')){$('rail-delay').addEventListener('input',updateDelay);updateDelay()}
@@ -183,7 +183,7 @@ function dailyTimeline(i,events){
  });
 }
 function selectDay(i){disposeMap();day=i;document.querySelectorAll('.days button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',n===i)});
-let [title,cities,...events]=d.days[i],h=hotel(i);if(h)events.push('當晚住宿~'+h[3]+'~'+h[4]+(i===1?'・隔日 10:30 退房':''));$('timeline').innerHTML=`<div class="top"><h2>${date(i)}（${week(i)}） ${title}</h2><span class="tag">DAY ${i+1} / 17</span></div>${lunar(i,true)}<div class="tools"><button onclick="document.getElementById('mapzone').scrollIntoView()">當日地圖 ↓</button><button onclick="const t=document.querySelector('#timeline > details');t.open=true;t.scrollIntoView()">交通與車票 ↓</button></div>${i>=3&&i<=10?source():''}${plans(i)}<div class="line">${dailyTimeline(i,events)}</div>${i===1&&d.romeArrival?romeEvening():''}${i===14&&d.returnPlan?railPhotos():''}<div class="links"><button onclick="show(2)">當日天氣</button><button onclick="show(4)">住宿安排</button>${linksFor(i)}</div><div id="mapzone"></div><details><summary>全程交通與車票</summary>${transport()}</details>`;dayMap(i);if(i===14&&d.returnPlan)initReturnTools()}
+let [title,cities,...events]=d.days[i],h=hotel(i);if(h)events.push('當晚住宿~'+h[3]+'~'+h[4]+(i===1?'・隔日 10:30 退房':''));$('timeline').innerHTML=`<div class="top"><h2>${date(i)}（${week(i)}） ${title}</h2><span class="tag">DAY ${i+1} / 17</span></div>${lunar(i,true)}<div class="tools"><button onclick="document.getElementById('mapzone').scrollIntoView()">當日地圖 ↓</button><button onclick="const t=document.querySelector('#timeline > details');t.open=true;t.scrollIntoView()">交通與車票 ↓</button></div>${i>=3&&i<=10?source():''}${plans(i)}<div class="line">${dailyTimeline(i,events)}</div>${i===1&&d.romeArrival?romeEvening():''}<div class="links"><button onclick="show(2)">當日天氣</button><button onclick="show(4)">住宿安排</button>${linksFor(i)}</div><div id="mapzone"></div><details><summary>全程交通與車票</summary>${transport()}</details>`;dayMap(i);if(i===14&&d.returnPlan)initReturnTools()}
 function transport(){let page={};page.innerHTML='<h2>航班與鐵路交通</h2><p>所有時間皆為當地時間，跨日航班另標抵達日期。</p>'+join([0,1,2,10,14,14,16],(n,k)=>{let [t,r,note]=d.days[n][[3,2,3,3,2,3,2][k]].split('~');return `<div class="route"><time>${date(n)}　${[3,4].includes(k)?'鐵路':note.split('・')[0]}</time><b>${r}${n===2?' <span class="tag">已購票</span>':''}</b><span>${k===5?t.replace(' 起飛','')+' → '+date(n+1)+' '+d.days[n+1][2].split('~')[0].replace(' 抵達',''):t}</span>${[0,1,5,6].includes(k)?'<span class="sub">'+esc(note.split('・').slice(1).join('・'))+'</span>':''}</div>`})+'<h2>其他交通</h2>'+join([[0,2],[1,3],[3,2],[16,3]],([n,j])=>{let [t,r,c]=d.days[n][j].split('~');return `<div class="route"><time>${date(n)}　${t}</time><b>${r}</b><span>${c}</span></div>`}) ;return page.innerHTML+d.rail.replace('<!-- RETURN_BOOKING -->',d.returnPlan?'<h2>03｜2/12 羅馬機場交通</h2>'+returnBooking()+airportOptions():'')}
 async function weather(){
 const seq=++run,cache=new Map();
