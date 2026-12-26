@@ -81,3 +81,38 @@ details{border-top:1px solid var(--line);margin-top:15px;padding:12px 0}summary{
 .station-transfer-card .transfer-steps{font-size:14px;padding-left:24px}
 .station-transfer-card .ticket-links{margin:8px 0 0}
 @media(max-width:450px){.ticket-head{padding:10px 11px;align-items:flex-start}.ticket-head strong{font-size:18px}.ticket-head>span{font-size:12px;text-align:right}.ticket-journey{padding:12px 10px;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:3px}.ticket-journey b{font-size:14px}.ticket-journey small{font-size:11px}.ticket-meta{margin:0 10px;gap:8px 13px}.ticket-meta strong{font-size:16px}.ticket-note,.ticket-links{margin-left:10px;margin-right:10px}.station-transfer-card{padding:11px}.transfer-heading strong{font-size:20px}}
+
+/* 2/12: compact morning, ticket cards, and optional backup information */
+.return-morning{background:#fff;border:1px solid #cbd7d0;border-radius:12px;padding:14px 16px}
+.return-morning h3{font-size:17px;margin:0 0 7px;color:var(--g)}
+.morning-step{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #e5e9e2}
+.morning-step time{font-weight:700;font-variant-numeric:tabular-nums;color:#9a4c36}
+.morning-step b,.morning-step small{display:block;line-height:1.5}
+.morning-step small{font-size:13px;letter-spacing:0;color:#56685d}
+.morning-step a{display:inline-block;margin-top:4px;font-size:13px}
+.flight .ticket-head{background:#075843;border-bottom:4px solid #b54230}
+.purchase-short{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);align-items:center;gap:5px;background:#fffaf1;border:1px solid #ead5b5;border-radius:8px;padding:9px}
+.purchase-short small{display:block;font-size:12px;letter-spacing:0;color:#865b2f}
+.purchase-short b{font-size:15px;overflow-wrap:anywhere}
+.purchase-short>span{text-align:center}
+.return-disclosure{margin:10px 0 0;padding-top:9px;border-color:#e8d7b9}
+.return-disclosure summary{font-size:14px;font-weight:700;color:#79511f}
+.airport-option{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #dce4df;padding:9px 0}
+.airport-option b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.airport-option small{display:block;font-size:12px;letter-spacing:0;overflow-wrap:anywhere}
+.airport-option>span{font-size:12px;white-space:nowrap;color:#87531e}
+.airport-reminder .return-card{margin:10px 0;padding:11px}
+.airport-reminder .return-card p{color:#4b6558}
+@media(max-width:450px){.return-morning{padding:11px}.morning-step{grid-template-columns:47px minmax(0,1fr);gap:7px}.purchase-short b{font-size:13px}.airport-option b{font-size:16px}}
+.arrival-guide{margin:0 0 8px}
+.airport-signs{display:flex;flex-wrap:wrap;gap:5px}
+.airport-signs span{background:#263a36;color:#fff;font-size:13px;font-weight:700;padding:7px 10px;border-radius:5px}
+.arrival-guide .quick-transfer b{color:#134b39}
+.arrival-guide .quick-transfer span{color:#4b6558}
+.arrival-guide .rail-photos{margin:12px 0}
+.evening-stores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px}
+.evening-stores article{display:block;background:#fff;border:1px solid #dce4df;border-radius:9px;padding:10px;min-width:0}
+.evening-stores article small{display:block;color:#9a4c36;letter-spacing:0;font-weight:700}
+.evening-stores article b{display:block;font-size:17px;margin:3px 0}
+.evening-stores article p{font-size:13px;margin:6px 0;overflow-wrap:anywhere}
+.evening-stores .links{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 0;font-size:13px}
