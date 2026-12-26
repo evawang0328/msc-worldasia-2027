@@ -79,7 +79,8 @@ function transferEvent(leg){
   const [label,url]=leg.source;
   links.push('<a target="_blank" rel="noreferrer" href="'+esc(url)+'">'+esc(label)+' ↗</a>');
  }
- return '<div class="event transfer"><time>'+esc(leg.mode)+'</time><b>'+esc(leg.title)+'</b><div class="sub">'+esc(leg.detail)+'</div>'+ (links.length?'<div class="links">'+links.join(' ')+'</div>':'')+'</div>';
+ const steps=Array.isArray(leg.steps)&&leg.steps.length?'<ol class="transfer-steps">'+join(leg.steps,step=>'<li>'+esc(step)+'</li>')+'</ol>':'';
+ return '<div class="event transfer"><time>'+esc(leg.mode)+'</time><b>'+esc(leg.title)+'</b><div class="sub">'+esc(leg.detail)+'</div>'+steps+ (links.length?'<div class="links">'+links.join(' ')+'</div>':'')+'</div>';
 }
 function dailyTimeline(i,events){
  const slots={...d.connections?.[i]};
