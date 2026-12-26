@@ -123,3 +123,32 @@ details{border-top:1px solid var(--line);margin-top:15px;padding:12px 0}summary{
 .regional-advice .quick-transfer span{line-height:1.55;color:#643e17}
 .arrival-next{counter-reset:rail-step 2}
 @media(max-width:450px){.regional-advice{margin:10px}}
+
+/* A/B shared city pilot */
+.shared-section{border:1px solid #d9ded3;border-radius:14px;padding:16px;margin:18px 0;background:#fbfaf6}
+.shared-section h3,.shared-section h4{margin:0 0 8px;color:#0b5947}
+.shared-stop{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid #e1e2d7}
+.shared-stop:last-child{border-bottom:0}
+.shared-number{display:grid;place-items:center;flex:0 0 30px;height:30px;background:#0b5947;color:#fff;border-radius:50%;font-weight:700}
+.shared-thumb{width:90px;height:75px;object-fit:cover;border-radius:8px;flex:0 0 auto}
+.shared-stop-body{flex:1;min-width:0;overflow-wrap:anywhere}
+.shared-stop-body label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85em;color:#80552a}
+.shared-stop-body b,.shared-stop-body p{display:block;margin:7px 0}
+.shared-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0;min-width:0;overflow-wrap:anywhere}
+.shared-actions button,.shared-actions select,.shared-stop-body input{padding:7px 10px;min-height:38px;border:1px solid #d9ded3;border-radius:8px;background:#fff;color:#094d3e;font:inherit;font-size:.88rem;max-width:100%}
+.shared-actions button.on{background:#0b5947;color:#fff}
+.shared-summary{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:#edf3ec;border-radius:10px;padding:13px;margin:10px 0;color:#0b5947}
+.shared-summary span{font-size:.86em}
+.shared-group{padding:13px 0;border-top:1px solid #dedfd7}
+.shared-wish{padding:9px 0;border-bottom:1px solid #e8e7df}
+.shared-check{display:flex;align-items:center;gap:9px;min-height:34px}
+.shared-check input{width:20px;height:20px;accent-color:#0b5947;flex-shrink:0}
+.shared-check:has(input:checked) b{text-decoration:line-through;color:#68776f}
+.shared-legs>div{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid #e4e3d9}
+.shared-card{scroll-margin-top:14px;overflow-wrap:anywhere}
+#mapzone .leaflet-popup-content figure img{max-height:135px!important;object-fit:cover!important}
+@media(max-width:480px){.shared-section{padding:11px}.shared-stop{gap:8px;flex-wrap:wrap}.shared-thumb{width:77px;height:62px}.shared-stop-body{flex-basis:100%}.shared-actions{gap:5px}.shared-actions button{min-height:40px}.shared-summary{padding:10px}}
+.shared-stop-body label{padding:0;border:0;cursor:default}
+.shared-stop-body input[type=time]{width:120px;height:auto;min-width:110px;box-sizing:border-box}
+.shared-check{padding:0;border:0}
+@media(max-width:480px){.shared-thumb{width:104px;height:72px}}

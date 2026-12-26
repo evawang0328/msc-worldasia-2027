@@ -8,27 +8,34 @@ function city(k,tab=0,n=-1,filter='全部'){
  if(view!==8)show(8);disposeMap();cityActive=k;
  const c=cities[k],days=c.dates;day=visit(c,n)?n:visit(c,day)?day:days[0];
  const guide=cityAtlas[c.en.toLowerCase()] || Object.values(cityAtlas)[k];
- addCitySuggestions(c,guide);
+ if(!c.pilot)addCitySuggestions(c,guide);
  const labels=['城市介紹','景點探索','美食小吃','超市購物','市內交通','城市地圖'];
  const cats=[[],['景點'],['美食','甜點','素食'],['超市','購物'],['交通','港口','住宿'],[]];
- const list=c.places.filter(p=>(tab===5 || !p.cityReview) && (!tab||(tab===5?(filter==='全部'||filter===p.cat):cats[tab].includes(p.cat))));
+ const list=c.places.filter(p=>(tab===5 || !p.cityReview) && (!tab||(tab===5?(!p.kind&&(filter==='全部'||filter===p.cat)):cats[tab].includes(p.cat)&&(filter!=='已收藏'||sharedState.favorites[p.id]))));
  $('page').innerHTML=`<div class="top"><h2>B-${k+1}　${c.name} · ${c.en}</h2><button onclick="show(8)">所有城市</button></div><div class="tools">${join(days,i=>btn(date(i)+'（'+week(i)+'）'+lunar(i),'city('+k+','+tab+','+i+')',day===i))}</div><div class="tools">${join(labels,(l,j)=>btn(l,'city('+k+','+j+','+day+')',tab===j))}</div><div id="detail"></div><div class="links">${btn('返回 '+date(day)+' 每日行程','pick('+day+')')}${btn('當地天氣','show(2)')}</div>`;
  const detail=$('detail');
  if(!tab)detail.innerHTML='<h3>'+d.days[day][0]+'</h3><p>'+c.intro+'</p>'+plans(day)+'<div class="box">'+d.days[day].slice(2).map(x=>x.split('~').slice(0,2).join('　')).join('<br>')+'</div>'+btn('查看城市地圖','city('+k+',5)');
  else if(tab===5){
- const filters=['全部',...new Set(c.places.map(p=>p.cat))];
+ const filters=['全部',...new Set(c.places.filter(p=>!p.kind).map(p=>p.cat))];
  detail.innerHTML='<div class="tools">'+join(filters,(v,j)=>btn(v,'city('+k+',5,'+day+',this.textContent)',v===filter))+'</div><div id="mapzone"></div>';renderMap(list,false);
  if(tripMap) tripMap.eachLayer(marker=>{
   const p=list.find(item=>item.atlasPhoto && item.name===marker.options?.title);
-  if(p && marker.getPopup?.()) marker.setPopupContent(cityPhoto(p.atlasPhoto)+'<b>'+cityEscape(p.name)+'</b><p>'+cityEscape(p.note)+'</p>'+navLink(p));
+  if(p && marker.getPopup?.()) marker.setPopupContent(cityPhoto(p.atlasPhoto)+'<b>'+cityEscape(p.name)+'</b><p>'+cityEscape(p.note)+'</p>'+navLink(p)+(c.pilot?sharedDetailLink(p,day):''));
+  else if(c.pilot&&marker.getPopup?.()){const pt=list.find(x=>x.name===marker.options?.title);if(pilotPhysical(pt))marker.setPopupContent('<b>'+esc(pt.name)+'</b><p>'+esc(pt.note)+'</p>'+navLink(pt)+sharedDetailLink(pt,day));}
  });
  detail.insertAdjacentHTML('beforeend','<details open><summary>Google 地圖・分類搜尋</summary><div id="googleCity"></div></details>');
  mapPanel('googleCity',[['全市',c.en],['景點','tourist attractions in '+c.en],['美食','restaurants in '+c.en],['超市','supermarkets in '+c.en]],0,true)
  }else{
  const term=encodeURIComponent(c.en+' '+['','attractions','vegetarian restaurants','supermarket','public transport'][tab]);
- detail.innerHTML=(list.length?'<div class="grid">'+join(list,p=>citySpotCard(p,day))+'</div>':(tab===2||tab===3?'':'<p>此分類尚未收錄店家或地點，可先查詢附近選擇。</p>'))+'<div class="links"><a rel="noreferrer" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+term+'">搜尋 '+c.name+' 的'+labels[tab]+' ↗</a></div>'
+ detail.innerHTML=(list.length?'<div class="grid">'+join(list,p=>c.pilot&&pilotPhysical(p)||c.pilot&&p.kind?sharedCard(p,day,k,tab):citySpotCard(p,day))+'</div>':(tab===2||tab===3?'':'<p>此分類尚未收錄店家或地點，可先查詢附近選擇。</p>'))+'<div class="links"><a rel="noreferrer" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+term+'">搜尋 '+c.name+' 的'+labels[tab]+' ↗</a></div>'
  }
- if(guide) detail.insertAdjacentHTML('afterbegin',cityNotes(guide,tab));
+ if(guide&&(!c.pilot||![2,3].includes(tab))) detail.insertAdjacentHTML('afterbegin',cityNotes(guide,tab));
+ if(c.pilot){
+  if([1,2,3].includes(tab))detail.insertAdjacentHTML('afterbegin','<div class="tools">'+btn('全部','city('+k+','+tab+','+day+')',filter!=='已收藏')+btn('♥ 已收藏','city('+k+','+tab+','+day+',this.textContent.slice(2))',filter==='已收藏')+'</div>');
+  if(tab===2)detail.insertAdjacentHTML('afterbegin','<p>十齋日請確認肉湯、豬油與乳酪凝乳酶；蛋料理選全熟。店家當日營業情況須確認。</p>');
+  if(tab===3)detail.insertAdjacentHTML('afterbegin','<p>商品沒有確定店家時不畫地圖地標；食品入境須依出發時檢疫規定。</p>');
+  detail.insertAdjacentHTML('afterbegin',sharedBExtra(c,day,k,tab));
+ }
 }
 
 
@@ -234,75 +241,14 @@ const cityAtlas = {
   }
  },
  "civitavecchia": {
-  "key": "civitavecchia",
-  "spots": [
-   {
-    "name": "米開朗基羅堡",
-    "note": "從歷史港區欣賞堡壘外觀。",
-    "xy": [
-     42.09035,
-     11.79093
-    ],
-    "photo": {
-     "file": "3-1",
-     "source": "https://commons.wikimedia.org/wiki/File:Il_Forte_Michelangelo_di_Civitavecchia.jpg",
-     "author": "Mariapia Statile",
-     "license": "https://creativecommons.org/licenses/by-sa/4.0",
-     "rights": "CC BY-SA 4.0",
-     "caption": "米開朗基羅堡"
-    }
-   },
-   {
-    "name": "聖方濟各主教座堂",
-    "note": "散步經主廣場，開放時可入內安靜參觀。",
-    "xy": [
-     42.092556,
-     11.792194
-    ],
-    "photo": {
-     "file": "3-2",
-     "source": "https://commons.wikimedia.org/wiki/File:Civitavecchia_-_Cattedrale_S.Francesco_d%27Assisi_-_consolle_organo_Pinchi.jpg",
-     "author": "Momimariani1962",
-     "license": "https://creativecommons.org/licenses/by-sa/4.0",
-     "rights": "CC BY-SA 4.0",
-     "caption": "主教座堂內的管風琴琴台"
-    }
-   },
-   {
-    "name": "歷史港口",
-    "note": "沿海港看防禦工事與海岸線。",
-    "xy": [
-     42.090366,
-     11.790498
-    ],
-    "photo": {
-     "file": "3-3",
-     "source": "https://commons.wikimedia.org/wiki/File:CivitavecchiaPorto.JPG",
-     "author": "Notafly",
-     "license": "https://creativecommons.org/licenses/by-sa/3.0",
-     "rights": "CC BY-SA 3.0",
-     "caption": "奇維塔韋基亞港區"
-    }
-   },
-   {
-    "name": "San Lorenzo 市場",
-    "note": "上午適合看居民採買食材，攤商出勤依當日為準。",
-    "xy": null,
-    "photo": null
-   },
-   {
-    "name": "Vanvitelli 噴泉",
-    "note": "位於舊港防禦牆一帶，可與城堡外觀一起看。",
-    "xy": null,
-    "photo": null
-   }
-  ],
-  "food": "Cornetto 早餐麵包、切片披薩、當地杏仁巧克力聖誕餅。季節性餅乾以店內供應為準。",
-  "shopping": "拉齊奧烘焙點心、咖啡與旅途補給。手提行李可先選小包裝。",
-  "timing": "把港區散步排在白天。傳統市場宜早，登船日先核對報到時段與接駁地點。",
-  "source": "https://civitavecchia.portmobility.it/en/itinerari/top-routes/historic-port-civitavecchia",
-  "foodPhoto": null
- },
+ "key": "civitavecchia",
+ "spots": [],
+ "food": "Cornetto 早餐麵包、切片披薩、當地杏仁巧克力聖誕餅。季節性餅乾以店內供應為準。",
+ "shopping": "拉齊奧烘焙點心、咖啡與旅途補給。手提行李可先選小包裝。",
+ "timing": "把港區散步排在白天。傳統市場宜早，登船日先核對報到時段與接駁地點。",
+ "source": "https://civitavecchia.portmobility.it/en/itinerari/top-routes/historic-port-civitavecchia",
+ "foodPhoto": null
+},
  "messina": {
   "key": "messina",
   "spots": [
@@ -936,73 +882,22 @@ const cityReader = {
   }
  },
  "civitavecchia": {
-  "key": "civitavecchia",
-  "histUrl": "https://civitavecchia.portmobility.it/en/darsena-romana-port-civitavecchia",
-  "shops": [
-   {
-    "name": "Pizzeria del Ghetto",
-    "address": "Via Luigi Cadorna, 17, 00053 Civitavecchia RM, Italy",
-    "score": "4.0",
-    "count": "909",
-    "source": "Tripadvisor",
-    "url": "https://www.tripadvisor.com/Restaurant_Review-g194743-d2294307-Reviews-Pizzeria_Del_Ghetto-Civitavecchia_Province_of_Rome_Lazio.html",
-    "map": "https://www.google.com/maps/search/?api=1&query=Pizzeria%20Del%20Ghetto%20Via%20Luigi%20Cadorna%2C%2017%2C%2000053%20Civitavecchia%20RM%2C%20Italy%20Civitavecchia",
-    "order": "適合兩人分一張經典口味披薩；先查開餐時間，再決定是否留作晚餐。"
-   },
-   {
-    "name": "Chalet del Pincio",
-    "address": "Via Buonarroti, 20, 00053 Civitavecchia RM, Italy",
-    "score": "4.2",
-    "count": "304",
-    "source": "Tripadvisor",
-    "url": "https://www.tripadvisor.it/Restaurant_Review-g194743-d4830059-Reviews-Chalet_del_Pincio_Da_Gabriele-Civitavecchia_Province_of_Rome_Lazio.html",
-    "map": "https://www.google.com/maps/search/?api=1&query=Gelateria%20Chalet%20del%20Pincio%20Via%20Buonarroti%2C%2020%2C%2000053%20Civitavecchia%20RM%2C%20Italy%20Civitavecchia",
-    "order": "逛完市區可各點小杯冰淇淋，先問當天口味及冬季營業。"
-   }
-  ],
-  "title": "郵輪母港的兩千年",
-  "history": "今天的大船靠泊區之外，城裡還保留一座尺度小得多的羅馬港池 Darsena Romana。圖拉真皇帝下令興建的港口，讓羅馬有更穩定的海上補給。站在舊港邊看小船，再回望現代碼頭，就能讀出港城的兩段歷史。",
-  "dishes": [
-   [
-    "Pizza al taglio",
-    "按切片大小買，番茄或馬鈴薯口味先確認配料。"
-   ],
-   [
-    "Cornetto",
-    "義式早餐麵包，問店家奶油或豬油配方。"
-   ],
-   [
-    "Gelato",
-    "小杯比甜筒方便沿海散步，避免生蛋口味。"
-   ],
-   [
-    "Biscottino di Natale",
-    "本地杏仁巧克力節慶餅，冬季可問烘焙店有無供應。"
-   ]
-  ],
-  "goods": [
-   [
-    "拉齊奧乾麵",
-    "超市找產區或製造地標示，短麵較不易碎。"
-   ],
-   [
-    "榛果餅",
-    "比較榛果比例，想嚐在地風味可留意拉齊奧產地。"
-   ],
-   [
-    "義式早餐餅乾",
-    "選小袋 frollini，登船前補給方便。"
-   ]
-  ],
-  "cover": {
-   "file": "3-alt",
-   "source": "https://commons.wikimedia.org/wiki/File:Civitavecchia_%E2%80%93_Sonnenuntergang_-_Tramonto_-_sunset_-_panoramio.jpg",
-   "author": "Edgar El",
-   "license": "https://creativecommons.org/licenses/by/3.0",
-   "caption": "奇維塔韋基亞的海上落日",
-   "rights": "CC BY 3.0"
-  }
- },
+ "key": "civitavecchia",
+ "histUrl": "https://civitavecchia.portmobility.it/en/darsena-romana-port-civitavecchia",
+ "shops": [],
+ "title": "郵輪母港的兩千年",
+ "history": "今天的大船靠泊區之外，城裡還保留一座尺度小得多的羅馬港池 Darsena Romana。圖拉真皇帝下令興建的港口，讓羅馬有更穩定的海上補給。站在舊港邊看小船，再回望現代碼頭，就能讀出港城的兩段歷史。",
+ "dishes": [],
+ "goods": [],
+ "cover": {
+  "file": "3-alt",
+  "source": "https://commons.wikimedia.org/wiki/File:Civitavecchia_%E2%80%93_Sonnenuntergang_-_Tramonto_-_sunset_-_panoramio.jpg",
+  "author": "Edgar El",
+  "license": "https://creativecommons.org/licenses/by/3.0",
+  "caption": "奇維塔韋基亞的海上落日",
+  "rights": "CC BY 3.0"
+ }
+},
  "messina": {
   "key": "messina",
   "histUrl": "https://servizio-nazionale.protezionecivile.gov.it/en/pagina-base/earthquake-and-tsunami-messina-and-reggio-calabria/",

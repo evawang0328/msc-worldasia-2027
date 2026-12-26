@@ -26,3 +26,14 @@ GitHub Pages 從 main 的根目錄發布。使用 HTTPS 或 localhost。無須�
 ## 檢查
 
 以本機 HTTP 測試正確及錯誤密碼、17 天日期與農曆、既有票券、A/B 跳轉、九座城市、地圖、待辦保存及 SOS。新增需離線的資源時同步更新 sw.js 的 files。底圖、外部連結及即時天氣需網路。Leaflet 1.9.4 授權見 vendor/LICENSE.txt，保留 OpenStreetMap 標示。發布後檢查 Pages 和資源載入。
+
+## A-2 / B-3 共用資料試點（2027/01/31）
+
+- 唯一資料來源：`data/cities/b3.enc`。原 B3 的景點、店家、美食及商品已從 cities.js 搬入該檔的 `places`；城市歷史、封面和一般交通說明仍使用原城市導覽資料。請勿在 cityAtlas/cityReader 再新增 B3 清單副本。
+- `places[].id` 全站唯一，既有 `fort`、`civ`、`h2`、`port` 必須保留；新增 B3 項目使用 `b3-...`。實體地點有 `xy`、`query`、`address`（如有）；料理 `kind: "dish"`、商品 `kind: "product"` 不標地點，使用 `storeIds` 指向實體店家。尚無核實地址或座標時不要猜測；以空值並提供地圖搜尋。
+- 圖像 `atlasPhoto` 含唯一 id、file（assets/city-photos 下的 WebP 檔名不含副檔名）、caption、source、author、license、rights。A/B 皆引用同一張圖，B 詳介與地圖 popup 保留署名。新增圖片需有使用權及來源；若要離線需加入 sw.js。
+- `pilot.defaults[日索引]`：`planned` 是按順序的地點 ID 陣列，`wishes` 是 ID → sight/food/goods/backup，`times` 是 ID → HH:mm（建議時間）；本次只預設日索引 2。固定航班、車次、住宿及跨城交通仍由原 d.days / connections / stops 管理，不放入步行路線。
+- `pilot.routes["起點ID|終點ID"]`：經步行路由服務取得的 meters、seconds、path（[lat,lon] 折線）。兩個方向分別計算。本次使用 Mapbox walking 查詢 5 個已有座標的遊覽／餐飲地點間 20 個方向。新增點或座標變更時需重查相連路段，未知路段不得畫直線冒充道路或顯示假距離。
+- 共用互動程式 `assets/shared-plan.js`：B3 卡片依選取日期加入清單（不直接排路線）、收藏；A-2 勾選、分類、移除、排入／移出、排序、建議時間修改。A-2 使用已排入路線點，B-3 城市地圖顯示所有已定位實體地點。未查證地點仍在卡片／搜尋列表。
+- 使用者收藏、願望清單與完成狀態以另一把 PBKDF2 衍生 AES-GCM key 加密後存在 localStorage `voy27-shared-plan-v1`；每次加密使用隨機 IV。僅同一瀏覽器記憶，非跨裝置同步；不提交至 GitHub。原 D Checklist 不受影響。已形成的本機使用者日期狀態優先於預設值，不要以新預設覆蓋使用者選擇。
+- ② 城市研究視窗新增 B3 資料時僅改共用資料，新增 IDs、照片授權、地點／商品連結；需要新增或更新步行路線時與①協調。其他城市仍沿用既有模式，待試點確認再遷移。
