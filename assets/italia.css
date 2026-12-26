@@ -116,3 +116,10 @@ details{border-top:1px solid var(--line);margin-top:15px;padding:12px 0}summary{
 .evening-stores article b{display:block;font-size:17px;margin:3px 0}
 .evening-stores article p{font-size:13px;margin:6px 0;overflow-wrap:anywhere}
 .evening-stores .links{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 0;font-size:13px}
+.checkout-info{background:#e8f2e9;border:1px solid #cbdecc;border-radius:8px;padding:9px 12px;margin:10px 0;color:#114b38}
+.checkout-info b{display:block;font-size:15px}
+.checkout-info small{display:block;font-size:12px;letter-spacing:0;color:#4c685a}
+.regional-advice{margin:10px 16px 14px;padding:12px;background:#fff3db;border:1px solid #e7c994;border-radius:10px;color:#643e17}
+.regional-advice .quick-transfer span{line-height:1.55;color:#643e17}
+.arrival-next{counter-reset:rail-step 2}
+@media(max-width:450px){.regional-advice{margin:10px}}
