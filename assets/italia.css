@@ -46,3 +46,38 @@ details{border-top:1px solid var(--line);margin-top:15px;padding:12px 0}summary{
 .rail-photos img{display:block;width:100%;height:150px;object-fit:contain;background:#f2f0e9;border-radius:8px}
 .rail-photos figcaption{font-size:12px;margin-top:5px;line-height:1.5}
 @media(max-width:480px){.return-card{padding:10px}.rail-facts{gap:0 8px}.airport-reminder{padding:9px}.rail-photos img{height:180px}}
+
+/* Readable rail tickets and the station connection */
+.ticket-event{padding-bottom:16px}
+.travel-ticket,.station-transfer-card{overflow:hidden;border:1px solid #cbd7d0;border-radius:12px;background:#fff;max-width:100%;min-width:0}
+.ticket-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;background:#47625a;color:#fff}
+.highspeed .ticket-head{background:#075843;border-bottom:4px solid #b54230}
+.ticket-head div{min-width:0}
+.ticket-head span{display:block;font-size:13px;color:inherit}
+.ticket-head strong{display:block;font-size:21px;line-height:1.3;color:inherit}
+.ticket-journey{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);align-items:center;padding:14px 16px;gap:6px}
+.ticket-journey>div:not(.ticket-arrow){min-width:0}
+.ticket-journey small,.ticket-meta small{display:block;font-size:12px;color:#5b6b63}
+.ticket-clock{display:block;font-size:clamp(26px,5vw,36px);font-variant-numeric:tabular-nums;line-height:1.15;margin:5px 0;color:#124638}
+.ticket-journey b{display:block;font-size:16px;line-height:1.3;overflow-wrap:anywhere;color:#183e32}
+.ticket-arrow{text-align:center;color:#426c58;font-size:23px;font-weight:bold}
+.ticket-meta{margin:0 16px;padding:10px 0;border-block:1px solid #dce4df;display:flex;flex-wrap:wrap;gap:8px 25px}
+.ticket-meta strong{display:block;font-size:17px;color:#124638;line-height:1.4}
+.ticket-meta small{margin-bottom:2px}
+.ticket-note,.ticket-links{margin:10px 16px;font-size:13px;line-height:1.5}
+.ticket-links{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:14px}
+.station-transfer-card{background:#fff3db;border:1px solid #d39442;padding:14px 16px;color:#613c16}
+.transfer-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;margin-bottom:10px}
+.transfer-heading span{font-size:13px;color:#754719}
+.transfer-heading strong{font-size:22px;line-height:1.3;color:#864513}
+.quick-transfer{padding:0;margin:8px 0;list-style:none;counter-reset:rail-step}
+.quick-transfer li{counter-increment:rail-step;position:relative;padding:7px 0 7px 34px;border-bottom:1px solid #e8d7b9}
+.quick-transfer li::before{content:counter(rail-step);position:absolute;left:0;top:9px;width:24px;height:24px;background:#95561d;color:white;border-radius:50%;font:bold 13px/24px system-ui;text-align:center}
+.quick-transfer b{display:block;font-size:16px;color:#613c16}
+.quick-transfer span{display:block;font-size:14px}
+.transfer-alert{font-size:14px;margin:10px 0;color:#6c3b12}
+.station-transfer-card details{margin:8px 0 0;padding:8px 0 0;border-color:#e8d7b9}
+.station-transfer-card summary{color:#79511f;font-size:14px}
+.station-transfer-card .transfer-steps{font-size:14px;padding-left:24px}
+.station-transfer-card .ticket-links{margin:8px 0 0}
+@media(max-width:450px){.ticket-head{padding:10px 11px;align-items:flex-start}.ticket-head strong{font-size:18px}.ticket-head>span{font-size:12px;text-align:right}.ticket-journey{padding:12px 10px;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:3px}.ticket-journey b{font-size:14px}.ticket-journey small{font-size:11px}.ticket-meta{margin:0 10px;gap:8px 13px}.ticket-meta strong{font-size:16px}.ticket-note,.ticket-links{margin-left:10px;margin-right:10px}.station-transfer-card{padding:11px}.transfer-heading strong{font-size:20px}}

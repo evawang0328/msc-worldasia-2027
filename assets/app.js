@@ -68,6 +68,14 @@ function scheduledFlorenceWalks(i){
   detail:'依今日已排地點順序導航，請先查看步行距離。',nav:[route[n].query,to.query,'walking']
  }));
 }
+function railTicketCard(leg,links){
+ const t=leg.ticket;
+ return '<div class="event ticket-event"><section class="travel-ticket '+(t.style==='highspeed'?'highspeed':'regional')+'"><div class="ticket-head"><div><span>已購票 · 2/8</span><strong>'+esc(t.train)+'</strong></div><span>'+esc(t.class)+'</span></div><div class="ticket-journey"><div><small>出發 Departure</small><strong class="ticket-clock">'+esc(t.dep)+'</strong><b>'+esc(t.from)+'</b><small>'+esc(t.fromZh)+'</small></div><div class="ticket-arrow" aria-hidden="true">→</div><div><small>抵達 Arrival</small><strong class="ticket-clock">'+esc(t.arr)+'</strong><b>'+esc(t.to)+'</b><small>'+esc(t.toZh)+'</small></div></div><div class="ticket-meta"><div><small>車程</small><strong>'+esc(t.duration)+'</strong></div>'+(t.coach?'<div><small>Coach 車廂</small><strong>'+esc(t.coach)+'</strong></div><div><small>Seats 座位</small><strong>'+esc(t.seats)+'</strong></div>':'')+'</div><p class="ticket-note">'+esc(leg.detail)+'</p>'+(links.length?'<div class="ticket-links">'+links.join(' ')+'</div>':'')+'</section></div>';
+}
+function stationTransferCard(leg,links,steps){
+ return '<div class="event ticket-event"><section class="station-transfer-card"><div class="transfer-heading"><span>14:18 – 14:45 · Roma Termini</span><strong>轉乘 27 分鐘</strong></div><ol class="quick-transfer">'+join(leg.quickSteps,([title,detail])=>'<li><b>'+esc(title)+'</b><span>'+esc(detail)+'</span></li>')+'</ol><p class="transfer-alert">'+esc(leg.detail)+'</p><details><summary>完整轉乘步驟、誤點處理</summary>'+steps+(links.length?'<div class="ticket-links">'+links.join(' ')+'</div>':'')+'</details></section></div>';
+}
+
 function transferEvent(leg){
  const links=[];
  if(leg.nav){
@@ -80,6 +88,8 @@ function transferEvent(leg){
   links.push('<a target="_blank" rel="noreferrer" href="'+esc(url)+'">'+esc(label)+' ↗</a>');
  }
  const steps=Array.isArray(leg.steps)&&leg.steps.length?'<ol class="transfer-steps">'+join(leg.steps,step=>'<li>'+esc(step)+'</li>')+'</ol>':'';
+ if(leg.ticket)return railTicketCard(leg,links);
+ if(leg.kind==='station-transfer')return stationTransferCard(leg,links,steps);
  return '<div class="event transfer"><time>'+esc(leg.mode)+'</time><b>'+esc(leg.title)+'</b><div class="sub">'+esc(leg.detail)+'</div>'+steps+ (links.length?'<div class="links">'+links.join(' ')+'</div>':'')+'</div>';
 }
 const euro = amount => '€' + Number(amount).toFixed(2);
@@ -158,6 +168,7 @@ function dailyTimeline(i,events){
  const legsAt=n=>join(slots[n]||[],transferEvent);
  return legsAt(0)+join(events,(e,n)=>{
   const [time,title,note]=e.split('~');
+  if(i===10&&n===1&&slots[n+1]?.some(leg=>leg.ticket))return legsAt(n+1);
   return '<div class="event"><time>'+esc(time)+'</time><b>'+esc(title)+'</b><div class="sub">'+esc(note)+'</div></div>'+legsAt(n+1);
  });
 }
