@@ -82,7 +82,77 @@ function transferEvent(leg){
  const steps=Array.isArray(leg.steps)&&leg.steps.length?'<ol class="transfer-steps">'+join(leg.steps,step=>'<li>'+esc(step)+'</li>')+'</ol>':'';
  return '<div class="event transfer"><time>'+esc(leg.mode)+'</time><b>'+esc(leg.title)+'</b><div class="sub">'+esc(leg.detail)+'</div>'+steps+ (links.length?'<div class="links">'+links.join(' ')+'</div>':'')+'</div>';
 }
+const euro = amount => '€' + Number(amount).toFixed(2);
+const minuteOf = time => time.split(':').reduce((h,m)=>h*60+Number(m));
+const clockAt = minutes => String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+function airportReminder(leg){
+ const p=d.returnPlan;
+ return '<div class="event"><time>'+esc(leg.mode)+'</time><section class="airport-reminder"><strong>⚠ 抵達 Roma Termini 前，記得開啟 Trenitalia App，購買 Eva &amp; Wayne 兩人的 Leonardo Express 機場快線車票！</strong><p>'+esc(leg.detail)+'</p><dl class="rail-facts"><dt>From</dt><dd>Roma Termini</dd><dt>To</dt><dd>Fiumicino Aeroporto</dd><dt>Passengers</dt><dd>2 Adults・One Way</dd><dt>Train</dt><dd>Leonardo Express・32 分鐘直達</dd><dt>票價</dt><dd>每人 €14／兩人 €28</dd></dl><p>可在乘車當日購票，Eva 可用自己的 App 帳號一次購買兩人的車票。</p><div class="links"><a href="'+esc(p.official)+'" target="_blank" rel="noreferrer">Trenitalia 官網 ↗</a><a href="'+esc(p.app)+'" target="_blank" rel="noreferrer">iPhone App ↗</a></div></section></div>';
+}
+function returnBooking(){
+ const p=d.returnPlan;
+ if(!p)return '';
+ return '<section class="return-card"><h3>Italo 9923｜已購票</h3><dl class="rail-facts">'+join(p.ticket,([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>')+'</dl><p>'+esc(p.ticketNote)+'</p><h3>2/12 兩人交通預算</h3><dl class="rail-facts">'+join(['Italo 車票','選位費','Leonardo Express（待購）'],(label,i)=>'<dt>'+label+'</dt><dd>'+euro(p.budget[i])+'</dd>')+'<dt>合計</dt><dd><strong>'+euro(p.budget.reduce((a,b)=>a+b,0))+'</strong></dd></dl></section>';
+}
+function airportOptions(){
+ const p=d.returnPlan;
+ return '<section class="return-card"><h3>機場快線班次及備援</h3><div class="rail-table-wrap"><table class="rail-table"><thead><tr><th>車次</th><th>出發</th><th>抵達</th><th>兩人</th><th>建議</th></tr></thead><tbody>'+join([...p.trains,...p.regional],([train,dep,arr,price,choice])=>'<tr><th scope="row">'+esc(train)+'</th><td>'+dep+'</td><td>'+arr+'</td><td>€'+price+'</td><td>'+choice+'</td></tr>')+'</tbody></table></div><p>班次依目前查詢的時刻表整理，出發前及當天再次確認。大型行李優先選直達 Leonardo Express，避免為節省 €12 增加轉車負擔。</p></section>';
+}
+function delayCalculator(){
+ return '<section class="return-card" id="delay-tool"><h3>Italo 誤點試算</h3><label for="rail-delay">設定延誤時間：<output id="delay-value">0</output> 分鐘</label><input id="rail-delay" type="range" min="0" max="180" step="1" value="0"><div class="range-labels"><span>0 分鐘</span><span>90</span><span>180 分鐘</span></div><dl id="delay-result" class="rail-facts" aria-live="polite"></dl><p class="sub">以至少 25 分鐘轉乘、17:40 前到 FCO 為規劃目標。僅試算已列出的直達車；實際誤點及班次以 App / 車站公告為準。</p></section>';
+}
+function updateDelay(){
+ const p=d.returnPlan,delay=Number($('rail-delay').value);
+ const arrival=minuteOf(p.arrival)+delay;
+ const train=p.trains.find(row=>minuteOf(row[1])-arrival>=p.minimumTransfer);
+ const result=[['預計抵達 Roma Termini',clockAt(arrival)]];
+ if(train){
+  const airport=minuteOf(train[2]),remaining=minuteOf(p.flight)-airport;
+  result.push(['建議班次',train[0]+'　'+train[1]],['轉乘預留',minuteOf(train[1])-arrival+' 分鐘'],['預計抵達 FCO',train[2]],['距 20:40 起飛',Math.floor(remaining/60)+' 小時 '+remaining%60+' 分'],['17:40 前到機場',airport<=minuteOf(p.target)?'符合規劃目標':'超過規劃目標']);
+ }else{
+  result.push(['建議班次','請使用 Trenitalia App 查詢後續直達班次'],['轉乘預留','待確認'],['預計抵達 FCO','待確認'],['距 20:40 起飛','待確認']);
+  const earliest=arrival+p.minimumTransfer+32;
+  result.push(['17:40 前到機場',earliest>minuteOf(p.target)?'即使立即銜接也已超過目標，請立即確認替代交通及航班安排。':'請確認實際後續班次是否能在 17:40 前抵達。']);
+ }
+ $('delay-value').textContent=delay;
+ $('delay-result').innerHTML=join(result,([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>');
+}
+function luggageTool(){
+ const p=d.returnPlan;
+ if(!p)return '';
+ const {limits,cases,replacement}=p.luggage;
+ return '<section class="return-card luggage-tool"><h3>Italo Smart 行李尺寸檢查</h3><p>高 × 寬 × 厚上限 '+limits.join(' × ')+' cm（包含輪子與把手）。</p><ul>'+join(cases,(dims,i)=>'<li>行李箱'+(i===0?'①':'②')+'：'+dims.join(' × ')+' cm，'+(i===0?'符合規定':'不符合規定，本次不攜帶')+'。</li>')+'</ul><p>待選其他符合規定的 26～28 吋行李箱，建議外部尺寸不超過 '+replacement.join(' × ')+' cm。</p><div class="luggage-inputs">'+join(['高','寬','厚'],(label,i)=>'<div><label for="bag-'+i+'">'+label+'（cm）</label><input id="bag-'+i+'" type="number" min="0.1" step="0.1" inputmode="decimal" value="'+replacement[i]+'"></div>')+'</div><p class="luggage-result" id="luggage-result" aria-live="polite"></p><p>東航托運行李尺寸規定尚待確認，不能直接將 158 cm 視為本次機票的已確認條款。</p><a href="https://www.italotreno.com/en/the-train/luggage" target="_blank" rel="noreferrer">Italo 官方行李規定 ↗</a></section>';
+}
+function updateLuggage(){
+ const inputs=[0,1,2].map(i=>$('bag-'+i)),values=inputs.map(input=>Number(input.value));
+ const result=$('luggage-result');
+ if(inputs.some(input=>!input.value)||values.some(v=>!Number.isFinite(v)||v<=0)){
+  result.textContent='請輸入三個大於零的外部尺寸。';result.className='luggage-result';return;
+ }
+ const limits=d.returnPlan.luggage.limits;
+ const fit=values.every((v,i)=>v<=limits[i]);
+ const total=Math.round(values.reduce((a,b)=>a+b,0)*100)/100;
+ result.className='luggage-result '+(fit?'fits':'oversize');
+ result.textContent=(fit?'✓ 符合 Italo Smart 規定':'✕ 不符合 Italo Smart 規定')+'｜三邊總和 '+total+' cm';
+}
+function initLuggage(){
+ if(!$('luggage-result'))return;
+ [0,1,2].forEach(i=>$('bag-'+i).addEventListener('input',updateLuggage));
+ updateLuggage();
+}
+function railPhotos(){
+ return '<section class="return-card"><h3>車站、列車與售票機參考照片</h3><div class="rail-photos">'+join(d.returnPlan.photos,([file,caption,author,source])=>'<figure><img loading="lazy" src="assets/rail-photos/'+esc(file)+'.webp" alt="'+esc(caption)+'"><figcaption>'+esc(caption)+'<br><a href="https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(source)+'" target="_blank" rel="noreferrer">'+esc(author)+'・Wikimedia Commons（CC0）</a></figcaption></figure>')+'</div></section>';
+}
+function returnTimeline(){
+ return join(d.connections[14]['0'],leg=>leg.kind==='airport-reminder'?airportReminder(leg):transferEvent(leg));
+}
+function initReturnTools(){
+ if($('rail-delay')){$('rail-delay').addEventListener('input',updateDelay);updateDelay()}
+ initLuggage();
+}
+
 function dailyTimeline(i,events){
+ if(i===14&&d.returnPlan)return returnTimeline();
  const slots={...d.connections?.[i]};
  if(i>=11&&i<=13)slots[1]=scheduledFlorenceWalks(i)||slots[1];
  const legsAt=n=>join(slots[n]||[],transferEvent);
@@ -92,8 +162,8 @@ function dailyTimeline(i,events){
  });
 }
 function selectDay(i){disposeMap();day=i;document.querySelectorAll('.days button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',n===i)});
-let [title,cities,...events]=d.days[i],h=hotel(i);if(h)events.push('當晚住宿~'+h[3]+'~'+h[4]+(i===1?'・隔日 10:30 退房':''));$('timeline').innerHTML=`<div class="top"><h2>${date(i)}（${week(i)}） ${title}</h2><span class="tag">DAY ${i+1} / 17</span></div>${lunar(i,true)}<div class="tools"><button onclick="document.getElementById('mapzone').scrollIntoView()">當日地圖 ↓</button><button onclick="const t=document.querySelector('#timeline > details');t.open=true;t.scrollIntoView()">交通與車票 ↓</button></div>${i>=3&&i<=10?source():''}${plans(i)}<div class="line">${dailyTimeline(i,events)}</div><div class="links"><button onclick="show(2)">當日天氣</button><button onclick="show(4)">住宿安排</button>${linksFor(i)}</div><div id="mapzone"></div><details><summary>全程交通與車票</summary>${transport()}</details>`;dayMap(i)}
-function transport(){let page={};page.innerHTML='<h2>航班與鐵路交通</h2><p>所有時間皆為當地時間，跨日航班另標抵達日期。</p>'+join([0,1,2,10,14,14,16],(n,k)=>{let [t,r,note]=d.days[n][[3,2,3,3,2,3,2][k]].split('~');return `<div class="route"><time>${date(n)}　${[3,4].includes(k)?'鐵路':note.split('・')[0]}</time><b>${r}${n===2?' <span class="tag">已購票</span>':''}</b><span>${k===5?t.replace(' 起飛','')+' → '+date(n+1)+' '+d.days[n+1][2].split('~')[0].replace(' 抵達',''):t}</span>${[0,1,5,6].includes(k)?'<span class="sub">'+esc(note.split('・').slice(1).join('・'))+'</span>':''}</div>`})+'<h2>其他交通</h2>'+join([[0,2],[1,3],[3,2],[16,3]],([n,j])=>{let [t,r,c]=d.days[n][j].split('~');return `<div class="route"><time>${date(n)}　${t}</time><b>${r}</b><span>${c}</span></div>`}) ;return page.innerHTML+d.rail}
+let [title,cities,...events]=d.days[i],h=hotel(i);if(h)events.push('當晚住宿~'+h[3]+'~'+h[4]+(i===1?'・隔日 10:30 退房':''));$('timeline').innerHTML=`<div class="top"><h2>${date(i)}（${week(i)}） ${title}</h2><span class="tag">DAY ${i+1} / 17</span></div>${lunar(i,true)}<div class="tools"><button onclick="document.getElementById('mapzone').scrollIntoView()">當日地圖 ↓</button><button onclick="const t=document.querySelector('#timeline > details');t.open=true;t.scrollIntoView()">交通與車票 ↓</button></div>${i>=3&&i<=10?source():''}${plans(i)}<div class="line">${dailyTimeline(i,events)}</div>${i===14&&d.returnPlan?returnBooking()+airportOptions()+delayCalculator()+luggageTool()+railPhotos():''}<div class="links"><button onclick="show(2)">當日天氣</button><button onclick="show(4)">住宿安排</button>${linksFor(i)}</div><div id="mapzone"></div><details><summary>全程交通與車票</summary>${transport()}</details>`;dayMap(i);if(i===14&&d.returnPlan)initReturnTools()}
+function transport(){let page={};page.innerHTML='<h2>航班與鐵路交通</h2><p>所有時間皆為當地時間，跨日航班另標抵達日期。</p>'+join([0,1,2,10,14,14,16],(n,k)=>{let [t,r,note]=d.days[n][[3,2,3,3,2,3,2][k]].split('~');return `<div class="route"><time>${date(n)}　${[3,4].includes(k)?'鐵路':note.split('・')[0]}</time><b>${r}${n===2?' <span class="tag">已購票</span>':''}</b><span>${k===5?t.replace(' 起飛','')+' → '+date(n+1)+' '+d.days[n+1][2].split('~')[0].replace(' 抵達',''):t}</span>${[0,1,5,6].includes(k)?'<span class="sub">'+esc(note.split('・').slice(1).join('・'))+'</span>':''}</div>`})+'<h2>其他交通</h2>'+join([[0,2],[1,3],[3,2],[16,3]],([n,j])=>{let [t,r,c]=d.days[n][j].split('~');return `<div class="route"><time>${date(n)}　${t}</time><b>${r}</b><span>${c}</span></div>`}) ;return page.innerHTML+d.rail.replace('<!-- RETURN_BOOKING -->',d.returnPlan?'<h2>03｜2/12 羅馬機場交通</h2>'+returnBooking()+airportOptions():'')}
 async function weather(){
 const seq=++run,cache=new Map();
 $('page').innerHTML='<div class="top"><h2>沿途天氣預報</h2><button onclick="weather()">重新取得預報</button></div><p>依城市當地日期顯示未來 16 天內的高低溫及降雨機率。資料來自 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo ↗</a>。</p><div class="grid" id="wx"></div>';
