@@ -1,5 +1,5 @@
 function disposeMap(){if(tripMap){tripMap.remove();tripMap=null}}
-const navLink=p=>'<a target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+(p.cat==='住宿'?' '+p.note:''))+'">導航 ↗</a>';
+const navLink=p=>'<a target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.query||(p.name+(p.cat==='住宿'?' '+p.note:'')))+'">導航 ↗</a>';
 function renderMap(list,route=true){
  disposeMap();const box=$('mapzone'),pts=list.filter(Boolean),located=pts.filter(p=>p.xy);
  box.innerHTML=(located.length?'<div id="map" class="mapbox" aria-label="目的地地圖"></div>':'')+'<p id="mapnote">'+(located.length?(route?'編號依行程順序，虛線僅示意方向。':'點選地標查看位置。')+' 實際路線請用導航。':'目前沒有可標示的座標。')+'</p><div class="points">'+join(pts,(p,i)=>'<div>'+(p.xy?btn((i+1)+' · '+p.name,'focusPoint('+i+')'):'<span>'+ (i+1)+' · '+p.name+'（地址）</span>')+navLink(p)+'</div>')+'</div>';
@@ -21,7 +21,7 @@ function dayMap(i){
  const c=cities.find(c=>visit(c,i));if(c&&d.coords[c.name]){renderMap([{name:c.name+' 市中心',xy:d.coords[c.name],note:'城市範圍參考'},...points],false);$('mapzone').insertAdjacentHTML('afterbegin','<p>詳細景點尚未排定，地圖先顯示市中心。住宿請使用地址導航。</p>');return}}
  renderMap(points);
  $('mapzone').insertAdjacentHTML('beforeend','<details><summary>Google 地圖・依地點查詢</summary><div id="googleDay"></div></details>');
- mapPanel('googleDay',points.map(p=>[p.name,p.name+(p.cat==='住宿'?', '+p.note:''),null]));
+ mapPanel('googleDay',points.map(p=>[p.name,p.query||(p.name+(p.cat==='住宿'?', '+p.note:'')),null]));
  if(i===2||i===10||i===14)$('mapzone').insertAdjacentHTML('beforeend','<p>點選地名可放大車站周邊。未核實座標的住宿請用地址導航。</p>');
  if(points.some(p=>p.cat==='港口'))$('mapzone').insertAdjacentHTML('beforeend','<p>港區僅供定位，請依船票或當日公告確認實際碼頭。</p>')
 }

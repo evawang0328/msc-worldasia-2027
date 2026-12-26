@@ -47,12 +47,12 @@ function show(i){disposeMap();view=i;run++;cityActive=-1;
 const a=i<=4;
 $('primary').innerHTML=join(groups,([letter,title,id])=>btn('<i>'+letter+'</i>'+title,'show('+id+')',letter==='A'?a:id===i));
 $('subnav').hidden=!a;
-$('subnav').innerHTML=a?join(['行程總覽','每日行程與交通','天氣預報','住宿安排'],(name,k)=>btn('A-'+(k+1)+' '+name,'show('+[0,1,2,4][k]+')',[0,1,2,4][k]===i)):'';
+$('subnav').innerHTML=a?join(['行程總覽','每日行程與交通','住宿安排','天氣預報'],(name,k)=>btn('A-'+(k+1)+' '+name,'show('+[0,1,4,2][k]+')',[0,1,4,2][k]===i)):'';
 document.querySelector('.stats').hidden=!(i===0||i===1);const page=$('page');page.innerHTML='';
 if(i===0)page.innerHTML= '<div class="top"><h2>17 天行程總覽</h2>'+keyLabel+'</div>'+source()+join(d.days,([title],n)=>`<div class="route"><button onclick="pick(${n})">${date(n)}（${week(n)}）${lunar(n)}</button><b>${title}</b><span>${hotel(n)?.[3]||'返家'}</span></div>`);
 if(i===1){page.innerHTML='<div class="top"><h2>選擇日期</h2>'+keyLabel+'</div><div class="days">'+join(d.days,(_,n)=>`<button aria-label="${date(n)} 星期${week(n)} ${lunar(n,true).replace(/<[^>]+>/g,'')}" onclick="selectDay(${n})">${date(n)}<span class="${[1,2].includes(n%7)?'week':''}">${week(n)}</span>${lunar(n)}</button>`)+'</div><div id="timeline" aria-live="polite"></div>';selectDay(day)}
 if(i===2)weather();
-if(i===4)page.innerHTML='<h2>住宿安排</h2><div class="grid">'+join(d.hotels,([a,b,city,name,addr])=>`<div class="card"><time>${date(+a)} – ${date(+b)}　·　${b-a} 晚</time><b>${name}</b>${city}<p>${addr}${a==='1'?'<br>01/31 10:30 退房':''}</p>${['1','2','10'].includes(a)?'<a target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name+', '+addr+', Italy')+'">開啟地圖 ↗</a>　':''}<button onclick="pick(${a})">當日行程</button></div>`)+'</div>';
+if(i===4)page.innerHTML='<h2>住宿安排</h2><div class="grid">'+join(d.hotels,([a,b,city,name,addr])=>`<div class="card"><time>${date(+a)} – ${date(+b)}　·　${b-a} 晚</time><b>${name}</b>${city}<p>${addr}${a==='1'?'<br>01/31 10:30 退房':''}</p>${(['1','2','10'].includes(a)||places.has('shahai')&&['0','15'].includes(String(a)))?'<a target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(['0','15'].includes(String(a))?places.get('shahai').query:name+', '+addr+', Italy')+'">開啟地圖 ↗</a>　':''}<button onclick="pick(${a})">當日行程</button></div>`)+'</div>';
 if(i===5)prep();if(i===7)ship();if(i===8)cityIndex();if(i===9)guide();
 if(i===0)overviewMap();
 if(document.querySelector('nav').getBoundingClientRect().top<0)document.querySelector('nav').scrollIntoView()}
