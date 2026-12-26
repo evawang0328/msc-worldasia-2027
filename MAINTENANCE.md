@@ -27,13 +27,12 @@ GitHub Pages 從 main 的根目錄發布。使用 HTTPS 或 localhost。無須�
 
 以本機 HTTP 測試正確及錯誤密碼、17 天日期與農曆、既有票券、A/B 跳轉、九座城市、地圖、待辦保存及 SOS。新增需離線的資源時同步更新 sw.js 的 files。底圖、外部連結及即時天氣需網路。Leaflet 1.9.4 授權見 vendor/LICENSE.txt，保留 OpenStreetMap 標示。發布後檢查 Pages 和資源載入。
 
-## A-2 / B-3 共用資料試點（2027/01/31）
+## A-2 精簡每日行程與 B 城市探索（2026-12-27）
 
-- 唯一資料來源：`data/cities/b3.enc`。原 B3 的景點、店家、美食及商品已從 cities.js 搬入該檔的 `places`；城市歷史、封面和一般交通說明仍使用原城市導覽資料。請勿在 cityAtlas/cityReader 再新增 B3 清單副本。
-- `places[].id` 全站唯一，既有 `fort`、`civ`、`h2`、`port` 必須保留；新增 B3 項目使用 `b3-...`。實體地點有 `xy`、`query`、`address`（如有）；料理 `kind: "dish"`、商品 `kind: "product"` 不標地點，使用 `storeIds` 指向實體店家。尚無核實地址或座標時不要猜測；以空值並提供地圖搜尋。
-- 圖像 `atlasPhoto` 含唯一 id、file（assets/city-photos 下的 WebP 檔名不含副檔名）、caption、source、author、license、rights。A/B 皆引用同一張圖，B 詳介與地圖 popup 保留署名。新增圖片需有使用權及來源；若要離線需加入 sw.js。
-- `pilot.defaults[日索引]`：`planned` 是按順序的地點 ID 陣列，`wishes` 是 ID → sight/food/goods/backup，`times` 是 ID → HH:mm（建議時間）；本次只預設日索引 2。固定航班、車次、住宿及跨城交通仍由原 d.days / connections / stops 管理，不放入步行路線。
-- `pilot.routes["起點ID|終點ID"]`：經步行路由服務取得的 meters、seconds、path（[lat,lon] 折線）。兩個方向分別計算。本次使用 Mapbox walking 查詢 5 個已有座標的遊覽／餐飲地點間 20 個方向。新增點或座標變更時需重查相連路段，未知路段不得畫直線冒充道路或顯示假距離。
-- 共用互動程式 `assets/shared-plan.js`：B3 卡片依選取日期加入清單（不直接排路線）、收藏；A-2 勾選、分類、移除、排入／移出、排序、建議時間修改。A-2 使用已排入路線點，B-3 城市地圖顯示所有已定位實體地點。未查證地點仍在卡片／搜尋列表。
-- 使用者收藏、願望清單與完成狀態以另一把 PBKDF2 衍生 AES-GCM key 加密後存在 localStorage `voy27-shared-plan-v1`；每次加密使用隨機 IV。僅同一瀏覽器記憶，非跨裝置同步；不提交至 GitHub。原 D Checklist 不受影響。已形成的本機使用者日期狀態優先於預設值，不要以新預設覆蓋使用者選擇。
-- ② 城市研究視窗新增 B3 資料時僅改共用資料，新增 IDs、照片授權、地點／商品連結；需要新增或更新步行路線時與①協調。其他城市仍沿用既有模式，待試點確認再遷移。
+- 願望清單、收藏、排序及本機勾選介面已移除。舊本機加密狀態不再讀取；不遷移成新的行程。D 行前 Checklist 不受影響。
+- 景點、店家、商品和照片保留城市原有唯一 ID（B3 使用 `data/cities/b3.enc` canonical records，其他 B 城市使用現行 places / cityAtlas / cityReader）。B3 不要再新增重複 atlas 清單。新增 B6 哥倫布紀念碑／皇家廣場、B9 聖母新殿廣場使用 `b6-colom`、`b6-reial`、`b9-novella`。
+- 加密 `data/routes.enc` 之 `localWalks`：points 是穩定路由節點鍵、公開地址／座標、原 B 或交通地點 ref；有已知 B 景點的資料與圖片皆在顯示時透過 ref 讀取，不另複製照片與完整介紹。days 依 0-based 日索引，stops 是依序的 id/mode（walk/lift/shuttle），重複回到住宿允許。highlight 控制 A-2 少量遊覽重點。跨城固定交通仍由原 days/connections/stops 管理。
+- `localWalks.legs["起點|終點"]` 含步行距離 meters、秒數 seconds 和道路折線 path [lat,lon]。navs 將原 connections 的步行 origin/destination 對映到估時；Mapbox walking 查詢日期 2026-12-27。更新地點座標時須重查相關路段。接駁、電梯、未知泊位／月台不能視為已計算步行；現場另計拖行李、候車、排隊、安檢。
+- 地圖從當日市區住宿起算；移動日當晚住宿點或出發住宿點視遊覽／交通順序選擇；郵輪以參考港口起算，海上日無陸上路線。原交通地點單獨保留在折疊查詢。A-2 每日地圖只顯示當日建議路線，不會把未排入的 B 景點放進地圖。
+- 艙房號碼只存在加密 trip.enc 的 cabinNumber 欄位，解鎖後才顯示於 A-2、A-3、C；不要寫進未加密 HTML/JS 或 GitHub 文字紀錄。
+- ② 城市研究視窗更新景點時保留既有 ID；若要改每日路線，與①協調修改 localWalks 及步行資料；照片授權、來源與署名保留。

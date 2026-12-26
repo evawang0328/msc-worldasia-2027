@@ -152,3 +152,23 @@ details{border-top:1px solid var(--line);margin-top:15px;padding:12px 0}summary{
 .shared-stop-body input[type=time]{width:120px;height:auto;min-width:110px;box-sizing:border-box}
 .shared-check{padding:0;border:0}
 @media(max-width:480px){.shared-thumb{width:104px;height:72px}}
+
+/* Compact daily travel view. */
+.local-overview{margin:16px 0;padding:14px;border:1px solid #d9ded3;border-radius:12px;background:#fbfaf6}
+.local-overview h3{margin:0 0 9px;color:#0b5947}
+.local-overview p{margin:8px 0 0}
+.local-highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.local-highlight{display:flex;align-items:center;gap:9px;padding:7px 0;min-width:0}
+.local-highlight img{width:57px;height:49px;border-radius:6px;object-fit:cover;flex:none}
+.local-highlight div{min-width:0;overflow-wrap:anywhere}
+.local-highlight b{display:block}
+.local-detail{font-size:.8rem;min-height:30px;padding:4px 7px;margin-top:3px}
+.walk-estimate{display:block;width:fit-content;max-width:100%;margin:5px 0;padding:4px 8px;border-radius:7px;background:#e7f0e8;color:#0b5947;font-size:.9rem;font-weight:650;overflow-wrap:anywhere}
+.local-route-caption{font-weight:650;color:#0b5947;background:#e7f0e8;padding:10px;border-radius:8px;margin:8px 0}
+.local-legs{margin:8px 0}
+.local-leg{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #e7e5db;padding:8px 0}
+.local-leg div{min-width:0;overflow-wrap:anywhere}
+.local-leg span{display:block;font-size:.85em;color:#0b5947}
+.local-leg>a{white-space:nowrap}
+@media(max-width:480px){.local-highlights{grid-template-columns:1fr}.local-overview{padding:10px}.local-leg{align-items:flex-start}.local-leg b{font-size:.9em}}
+.cabin-info{display:flex;flex-direction:column;gap:3px;margin:10px 0;padding:10px 13px;background:#edf3ec;border:1px solid #d9ded3;border-radius:9px;color:#0b5947}

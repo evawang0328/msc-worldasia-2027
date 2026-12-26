@@ -11,7 +11,7 @@ function city(k,tab=0,n=-1,filter='全部'){
  if(!c.pilot)addCitySuggestions(c,guide);
  const labels=['城市介紹','景點探索','美食小吃','超市購物','市內交通','城市地圖'];
  const cats=[[],['景點'],['美食','甜點','素食'],['超市','購物'],['交通','港口','住宿'],[]];
- const list=c.places.filter(p=>(tab===5 || !p.cityReview) && (!tab||(tab===5?(!p.kind&&(filter==='全部'||filter===p.cat)):cats[tab].includes(p.cat)&&(filter!=='已收藏'||sharedState.favorites[p.id]))));
+ const list=c.places.filter(p=>(tab===5 || !p.cityReview) && (!tab||(tab===5?(!p.kind&&(filter==='全部'||filter===p.cat)):cats[tab].includes(p.cat))));
  $('page').innerHTML=`<div class="top"><h2>B-${k+1}　${c.name} · ${c.en}</h2><button onclick="show(8)">所有城市</button></div><div class="tools">${join(days,i=>btn(date(i)+'（'+week(i)+'）'+lunar(i),'city('+k+','+tab+','+i+')',day===i))}</div><div class="tools">${join(labels,(l,j)=>btn(l,'city('+k+','+j+','+day+')',tab===j))}</div><div id="detail"></div><div class="links">${btn('返回 '+date(day)+' 每日行程','pick('+day+')')}${btn('當地天氣','show(2)')}</div>`;
  const detail=$('detail');
  if(!tab)detail.innerHTML='<h3>'+d.days[day][0]+'</h3><p>'+c.intro+'</p>'+plans(day)+'<div class="box">'+d.days[day].slice(2).map(x=>x.split('~').slice(0,2).join('　')).join('<br>')+'</div>'+btn('查看城市地圖','city('+k+',5)');
@@ -21,20 +21,18 @@ function city(k,tab=0,n=-1,filter='全部'){
  if(tripMap) tripMap.eachLayer(marker=>{
   const p=list.find(item=>item.atlasPhoto && item.name===marker.options?.title);
   if(p && marker.getPopup?.()) marker.setPopupContent(cityPhoto(p.atlasPhoto)+'<b>'+cityEscape(p.name)+'</b><p>'+cityEscape(p.note)+'</p>'+navLink(p)+(c.pilot?sharedDetailLink(p,day):''));
-  else if(c.pilot&&marker.getPopup?.()){const pt=list.find(x=>x.name===marker.options?.title);if(pilotPhysical(pt))marker.setPopupContent('<b>'+esc(pt.name)+'</b><p>'+esc(pt.note)+'</p>'+navLink(pt)+sharedDetailLink(pt,day));}
+  else if(c.pilot&&marker.getPopup?.()){const pt=list.find(x=>x.name===marker.options?.title);if(pt&&!pt.kind)marker.setPopupContent('<b>'+esc(pt.name)+'</b><p>'+esc(pt.note)+'</p>'+navLink(pt)+sharedDetailLink(pt,day));}
  });
  detail.insertAdjacentHTML('beforeend','<details open><summary>Google 地圖・分類搜尋</summary><div id="googleCity"></div></details>');
  mapPanel('googleCity',[['全市',c.en],['景點','tourist attractions in '+c.en],['美食','restaurants in '+c.en],['超市','supermarkets in '+c.en]],0,true)
  }else{
  const term=encodeURIComponent(c.en+' '+['','attractions','vegetarian restaurants','supermarket','public transport'][tab]);
- detail.innerHTML=(list.length?'<div class="grid">'+join(list,p=>c.pilot&&pilotPhysical(p)||c.pilot&&p.kind?sharedCard(p,day,k,tab):citySpotCard(p,day))+'</div>':(tab===2||tab===3?'':'<p>此分類尚未收錄店家或地點，可先查詢附近選擇。</p>'))+'<div class="links"><a rel="noreferrer" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+term+'">搜尋 '+c.name+' 的'+labels[tab]+' ↗</a></div>'
+ detail.innerHTML=(list.length?'<div class="grid">'+join(list,p=>c.pilot?sharedCard(p,day):citySpotCard(p,day))+'</div>':(tab===2||tab===3?'':'<p>此分類尚未收錄店家或地點，可先查詢附近選擇。</p>'))+'<div class="links"><a rel="noreferrer" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+term+'">搜尋 '+c.name+' 的'+labels[tab]+' ↗</a></div>'
  }
  if(guide&&(!c.pilot||![2,3].includes(tab))) detail.insertAdjacentHTML('afterbegin',cityNotes(guide,tab));
  if(c.pilot){
-  if([1,2,3].includes(tab))detail.insertAdjacentHTML('afterbegin','<div class="tools">'+btn('全部','city('+k+','+tab+','+day+')',filter!=='已收藏')+btn('♥ 已收藏','city('+k+','+tab+','+day+',this.textContent.slice(2))',filter==='已收藏')+'</div>');
   if(tab===2)detail.insertAdjacentHTML('afterbegin','<p>十齋日請確認肉湯、豬油與乳酪凝乳酶；蛋料理選全熟。店家當日營業情況須確認。</p>');
   if(tab===3)detail.insertAdjacentHTML('afterbegin','<p>商品沒有確定店家時不畫地圖地標；食品入境須依出發時檢疫規定。</p>');
-  detail.insertAdjacentHTML('afterbegin',sharedBExtra(c,day,k,tab));
  }
 }
 
@@ -66,7 +64,7 @@ function cityNotes(guide, tab) {
 function citySpotCard(p, day) {
  const status = dayPoints(day).includes(p) ? '當日地點' : '備選';
  const picture = p.atlasPhoto ? cityPhoto(p.atlasPhoto) : p.photo ? '<img loading="lazy" src="'+cityEscape(p.photo)+'" alt="'+cityEscape(p.name)+'">' : '';
- return '<div class="card">'+picture+'<time>'+cityEscape(p.cat)+' · '+status+'</time><b>'+cityEscape(p.name)+'</b><p>'+cityEscape(p.note)+'</p>'+navLink(p)+'</div>';
+ return '<div id="entry-'+cityEscape(p.id)+'" class="card">'+picture+'<time>'+cityEscape(p.cat)+' · '+status+'</time><b>'+cityEscape(p.name)+'</b><p>'+cityEscape(p.note)+'</p>'+navLink(p)+'</div>';
 }
 
 // Only public destination descriptions live here. Private plans come from the unlocked city records.

@@ -28,7 +28,7 @@ async function getTrip(pass){
  places=new Map([...d.shared,...b.flatMap(c=>c.places)].map(pt=>{
  if(pt.cat==='住宿'){const h=d.hotels[+pt.name];pt.name=h[3];pt.note=h[4]}
  return [pt.id,pt]}));
- await initSharedPlan(pass)
+ initDailyPlaces()
 }
 $('gate').onsubmit=async e=>{e.preventDefault();const f=e.target;f.querySelector('button').disabled=true;$('err').textContent='正在開啟旅程…';
 try{await getTrip(f.elements[0].value)}catch(err){$('err').textContent=err.name==='OperationError'?'旅程密碼不符或資料版本不一致':'資料未載入，請連線重新整理後再試';f.querySelector('button').disabled=false;return}
@@ -56,7 +56,7 @@ document.querySelector('.stats').hidden=!(i===0||i===1);const page=$('page');pag
 if(i===0)page.innerHTML= '<div class="top"><h2>17 天行程總覽</h2>'+keyLabel+'</div>'+source()+join(d.days,([title],n)=>`<div class="route"><button onclick="pick(${n})">${date(n)}（${week(n)}）${lunar(n)}</button><b>${title}</b><span>${hotel(n)?.[3]||'返家'}</span></div>`);
 if(i===1){page.innerHTML='<div class="top"><h2>選擇日期</h2>'+keyLabel+'</div><div class="days">'+join(d.days,(_,n)=>`<button aria-label="${date(n)} 星期${week(n)} ${lunar(n,true).replace(/<[^>]+>/g,'')}" onclick="selectDay(${n})">${date(n)}<span class="${[1,2].includes(n%7)?'week':''}">${week(n)}</span>${lunar(n)}</button>`)+'</div><div id="timeline" aria-live="polite"></div>';selectDay(day)}
 if(i===2)weather();
-if(i===4)page.innerHTML='<h2>住宿安排</h2><div class="grid">'+join(d.hotels,([a,b,city,name,addr])=>`<div class="card"><time>${date(+a)} – ${date(+b)}　·　${b-a} 晚</time><b>${name}</b>${city}<p>${addr}</p>${checkoutInfo([a,b,city,name,addr])}${(['1','2','10'].includes(a)||places.has('shahai')&&['0','15'].includes(String(a)))?'<a target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(['0','15'].includes(String(a))?places.get('shahai').query:name+', '+addr+', Italy')+'">開啟地圖 ↗</a>　':''}<button onclick="pick(${a})">當日行程</button></div>`)+'</div>';
+if(i===4)page.innerHTML='<h2>住宿安排</h2><div class="grid">'+join(d.hotels,([a,b,city,name,addr])=>`<div class="card"><time>${date(+a)} – ${date(+b)}　·　${b-a} 晚</time><b>${name}</b>${city}<p>${addr}</p>${name===d.ship&&d.cabinNumber?'<div class="cabin-info"><b>'+cabinLabel()+'</b></div>':''}${checkoutInfo([a,b,city,name,addr])}${(['1','2','10'].includes(a)||places.has('shahai')&&['0','15'].includes(String(a)))?'<a target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(['0','15'].includes(String(a))?places.get('shahai').query:name+', '+addr+', Italy')+'">開啟地圖 ↗</a>　':''}<button onclick="pick(${a})">當日行程</button></div>`)+'</div>';
 if(i===5)prep();if(i===7)ship();if(i===8)cityIndex();if(i===9)guide();
 if(i===0)overviewMap();
 if(document.querySelector('nav').getBoundingClientRect().top<0)document.querySelector('nav').scrollIntoView()}
@@ -95,7 +95,7 @@ function transferEvent(leg){
  if(leg.kind==='rome-airport-arrival'&&d.romeArrival)return romeAirportArrival(leg,links);
  if(leg.ticket)return railTicketCard(leg,links);
  if(leg.kind==='station-transfer')return stationTransferCard(leg,links,steps);
- return '<div class="event transfer"><time>'+esc(leg.mode)+'</time><b>'+esc(leg.title)+'</b><div class="sub">'+esc(leg.detail)+'</div>'+steps+ (links.length?'<div class="links">'+links.join(' ')+'</div>':'')+'</div>';
+ return '<div class="event transfer"><time>'+esc(leg.mode)+'</time><b>'+esc(leg.title)+'</b>'+(estimateForLeg(leg)?'<span class="walk-estimate">'+esc(estimateForLeg(leg))+'</span>':'')+'<div class="sub">'+esc(leg.detail)+'</div>'+steps+ (links.length?'<div class="links">'+links.join(' ')+'</div>':'')+'</div>';
 }
 const euro = amount => '€' + Number(amount).toFixed(2);
 const minuteOf = time => time.split(':').reduce((h,m)=>h*60+Number(m));
@@ -159,7 +159,7 @@ function railPhotos(){
 }
 function returnTimeline(){
  const legs=d.connections[14]['0'];
- const morning='<div class="event ticket-event"><section class="return-morning"><h3>早上｜飯店 → 火車站</h3>'+join(legs.slice(0,4),(leg,i)=>'<div class="morning-step"><time>'+esc(leg.mode.split('｜')[0])+'</time><div><b>'+esc(i===0?'Hotel Boccaccio 早餐':i===3?'步行前往 Firenze SMN':leg.title)+'</b>'+(i===3?'<small>到站看 Partenze（出發）看板，確認 Italo 9923 的 Binario（月台）。</small><a href="https://www.google.com/maps/dir/?'+esc(new URLSearchParams({api:'1',origin:leg.nav[0],destination:leg.nav[1],travelmode:'walking'}))+'" target="_blank" rel="noreferrer">步行導航 ↗</a>':'')+'</div></div>')+'</section></div>';
+ const morning='<div class="event ticket-event"><section class="return-morning"><h3>早上｜飯店 → 火車站</h3>'+join(legs.slice(0,4),(leg,i)=>'<div class="morning-step"><time>'+esc(leg.mode.split('｜')[0])+'</time><div><b>'+esc(i===0?'Hotel Boccaccio 早餐':i===3?'步行前往 Firenze SMN':leg.title)+'</b>'+(i===3?'<span class="walk-estimate">'+esc(estimateForLeg(leg))+'</span><small>到站看 Partenze（出發）看板，確認 Italo 9923 的 Binario（月台）。</small><a href="https://www.google.com/maps/dir/?'+esc(new URLSearchParams({api:'1',origin:leg.nav[0],destination:leg.nav[1],travelmode:'walking'}))+'" target="_blank" rel="noreferrer">步行導航 ↗</a>':'')+'</div></div>')+'</section></div>';
  const transfer='<div class="event ticket-event"><section class="station-transfer-card"><div class="transfer-heading"><span>13:24 – 14:05 · Roma Termini</span><strong>轉乘 41 分鐘（首選）</strong></div><ol class="quick-transfer"><li><b>找 Partenze 出發看板</b><span>核對已買的 Leonardo Express 車次與時間。</span></li><li><b>看 Binario（月台）</b><span>直接在站內前往月台，出示電子票依指示上車。</span></li></ol><p class="transfer-alert">若 Italo 誤點，先用 App 確認後續直達班次。</p></section></div>';
  return morning+transferEvent(legs[4])+airportReminder(legs[5])+transfer+'<div class="event ticket-event">'+railPhotos()+'</div>'+transferEvent(legs[7])+transferEvent(legs[8])+transferEvent(legs[9])+transferEvent(legs[10]);
 }
@@ -178,7 +178,7 @@ function romeEvening(){
 function dailyTimeline(i,events){
  if(i===14&&d.returnPlan)return returnTimeline();
  const slots={...d.connections?.[i]};
- if(i>=11&&i<=13)slots[1]=scheduledFlorenceWalks(i)||slots[1];
+ if(i>=11&&i<=13&&localPlan(i))delete slots[1];else if(i>=11&&i<=13)slots[1]=scheduledFlorenceWalks(i)||slots[1];
  const legsAt=n=>join(slots[n]||[],transferEvent);
  return legsAt(0)+join(events,(e,n)=>{
   const [time,title,note]=e.split('~');
@@ -187,7 +187,7 @@ function dailyTimeline(i,events){
  });
 }
 function selectDay(i){disposeMap();day=i;document.querySelectorAll('.days button').forEach((b,n)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',n===i)});
-let [title,cities,...events]=d.days[i],h=hotel(i);if(h)events.push('當晚住宿~'+h[3]+'~'+h[4]+(checkoutText(h)?'・'+checkoutText(h):''));$('timeline').innerHTML=`<div class="top"><h2>${date(i)}（${week(i)}） ${title}</h2><span class="tag">DAY ${i+1} / 17</span></div>${lunar(i,true)}<div class="tools"><button onclick="document.getElementById('mapzone').scrollIntoView()">當日地圖 ↓</button><button onclick="const t=document.querySelector('#timeline > details');t.open=true;t.scrollIntoView()">交通與車票 ↓</button>${sharedVisible(i)?'<button onclick="document.getElementById(\'shared-wishes\').scrollIntoView()">願望清單 ↓</button>':''}</div>${i>=3&&i<=10?source():''}${plans(i)}${checkoutInfo(d.hotels.find(h=>+h[1]===i&&d.checkout?.[h[0]]))}<div class="line">${dailyTimeline(i,events)}${sharedTimeline(i)}</div>${i===1&&d.romeArrival?romeEvening():''}<div class="links"><button onclick="show(2)">當日天氣</button><button onclick="show(4)">住宿安排</button>${linksFor(i)}</div><div id="mapzone"></div>${sharedWishlist(i)}<details><summary>全程交通與車票</summary>${transport()}</details>`;if(sharedVisible(i))sharedDayMap(i);else dayMap(i);if(i===14&&d.returnPlan)initReturnTools()}
+let [title,cities,...events]=d.days[i],h=hotel(i);if(h)events.push('當晚住宿~'+h[3]+'~'+h[4]+(h[3]===d.ship&&d.cabinNumber?'・'+cabinLabel():'')+(checkoutText(h)?'・'+checkoutText(h):''));$('timeline').innerHTML=`<div class="top"><h2>${date(i)}（${week(i)}） ${title}</h2><span class="tag">DAY ${i+1} / 17</span></div>${lunar(i,true)}<div class="tools"><button onclick="document.getElementById('mapzone').scrollIntoView()">當日地圖 ↓</button><button onclick="const t=document.querySelector('#timeline > details');t.open=true;t.scrollIntoView()">交通與車票 ↓</button></div>${i>=3&&i<=10?source():''}${checkoutInfo(d.hotels.find(h=>+h[1]===i&&d.checkout?.[h[0]]))}${dailyKeyStops(i)}<div class="line">${dailyTimeline(i,events)}</div>${i===1&&d.romeArrival?romeEvening():''}<div class="links"><button onclick="show(2)">當日天氣</button><button onclick="show(4)">住宿安排</button>${linksFor(i)}</div><div id="mapzone"></div><details><summary>全程交通與車票</summary>${transport()}</details>`;localDailyMap(i);if(i===14&&d.returnPlan)initReturnTools()}
 function transport(){let page={};page.innerHTML='<h2>航班與鐵路交通</h2><p>所有時間皆為當地時間，跨日航班另標抵達日期。</p>'+join([0,1,2,10,14,14,16],(n,k)=>{let [t,r,note]=d.days[n][[3,2,3,3,2,3,2][k]].split('~');return `<div class="route"><time>${date(n)}　${[3,4].includes(k)?'鐵路':note.split('・')[0]}</time><b>${r}${n===2?' <span class="tag">已購票</span>':''}</b><span>${k===5?t.replace(' 起飛','')+' → '+date(n+1)+' '+d.days[n+1][2].split('~')[0].replace(' 抵達',''):t}</span>${[0,1,5,6].includes(k)?'<span class="sub">'+esc(note.split('・').slice(1).join('・'))+'</span>':''}</div>`})+'<h2>其他交通</h2>'+join([[0,2],[1,3],[3,2],[16,3]],([n,j])=>{let [t,r,c]=d.days[n][j].split('~');return `<div class="route"><time>${date(n)}　${t}</time><b>${r}</b><span>${c}</span></div>`}) ;return page.innerHTML+d.rail.replace('<!-- RETURN_BOOKING -->',d.returnPlan?'<h2>03｜2/12 羅馬機場交通</h2>'+returnBooking()+airportOptions():'')}
 async function weather(){
 const seq=++run,cache=new Map();
